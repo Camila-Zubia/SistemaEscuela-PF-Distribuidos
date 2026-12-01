@@ -138,7 +138,6 @@ public class ApiGatewayResource {
                     .type(JSON_UTF8)
                     .build();
         } catch (WebApplicationException wae) {
-            // Propaga el código HTTP original (ej. 400, 404) si el microservicio respondió con error controlado
             Response resp = wae.getResponse();
             String payload = (resp != null && resp.hasEntity()) ? resp.readEntity(String.class) : "";
             return Response.status(resp != null ? resp.getStatus() : 500)

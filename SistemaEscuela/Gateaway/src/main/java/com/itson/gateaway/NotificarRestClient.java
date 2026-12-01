@@ -28,8 +28,8 @@ public interface NotificarRestClient {
     @GET
     @Path("/buzon/{idTutor}")
     Response buzon(@PathParam("idTutor") String idTutor,
-            @QueryParam("matricula") String matricula,
-            @QueryParam("soloNoLeidas") Boolean soloNoLeidas);
+                   @QueryParam("matricula") String matricula,
+                   @QueryParam("soloNoLeidas") Boolean soloNoLeidas);
 
     @PATCH
     @Path("/buzon/{idAlerta}")
