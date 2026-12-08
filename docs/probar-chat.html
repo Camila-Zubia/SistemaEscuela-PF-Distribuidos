@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Probar chat - MensajeriaService</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; }
+  fieldset { margin-bottom: 12px; }
+  label { display: inline-block; margin: 4px 8px 4px 0; }
+  input { padding: 4px 6px; }
+  button { padding: 5px 12px; margin-right: 6px; cursor: pointer; }
+  #log { background: #111; color: #ddd; padding: 10px; height: 320px; overflow-y: auto; font: 13px/1.4 monospace; white-space: pre-wrap; }
+  .in { color: #7fd17f; } .out { color: #7fb7ff; } .sys { color: #e0c060; }
+</style>
+</head>
+<body>
+<h2>Probar chat (MensajeriaService)</h2>
+
+<fieldset>
+  <legend>Conexión</legend>
+  <label>Servidor <input id="host" value="localhost:8085" size="18"></label>
+  <label>Usuario <input id="usuario" value="EMP-10" size="8"></label>
+  <button id="conectar">Conectar</button>
+  <button id="desconectar" disabled>Desconectar</button>
+  <span id="estado">desconectado</span>
+</fieldset>
+
+<fieldset>
+  <legend>Conversación</legend>
+  <label>Gateway <input id="gateway" value="localhost:8080" size="18"></label>
+  <button id="cargar">Ver mis conversaciones</button><br>
+  <label>idConversacion <input id="conv" size="28" list="convs" placeholder="se llena al recibir un mensaje">
+  <datalist id="convs"></datalist></label>
+</fieldset>
+
+<fieldset>
+  <legend>Mensaje</legend>
+  <input id="texto" size="50" placeholder="Escribe un mensaje">
+  <button id="enviar" disabled>Enviar</button>
+  <button id="leido" disabled>Marcar leído</button>
+</fieldset>
+
+<div id="log"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let ws = null, contador = 0;
+
+  function log(texto, clase) {
+    const linea = document.createElement("div");
+    linea.className = clase || "sys";
+    linea.textContent = new Date().toLocaleTimeString() + "  " + texto;
+    $("log").appendChild(linea);
+    $("log").scrollTop = $("log").scrollHeight;
+  }
+
+  function habilitar(conectado) {
+    $("conectar").disabled = conectado;
+    $("desconectar").disabled = !conectado;
+    $("enviar").disabled = !conectado;
+    $("leido").disabled = !conectado;
+    $("estado").textContent = conectado ? "conectado como " + $("usuario").value : "desconectado";
+  }
+
+  function recordarConv(id) {
+    if ([...$("convs").options].some(o => o.value === id)) return;
+    const op = document.createElement("option");
+    op.value = id;
+    $("convs").appendChild(op);
+  }
+
+  function mandar(obj) {
+    ws.send(JSON.stringify(obj));
+    log("ENVIADO " + JSON.stringify(obj), "out");
+  }
+
+  $("conectar").onclick = () => {
+    const url = "ws://" + $("host").value + "/ws/chat/" + encodeURIComponent($("usuario").value.trim());
+    log("Conectando a " + url);
+    ws = new WebSocket(url);
+    ws.onopen = () => { habilitar(true); log("Conectado"); };
+    ws.onclose = () => { habilitar(false); log("Conexión cerrada"); };
+    ws.onerror = () => log("Error de conexión (¿está corriendo MensajeriaService en el puerto 8085?)");
+    ws.onmessage = e => {
+      let m;
+      try { m = JSON.parse(e.data); } catch { log("RECIBIDO " + e.data, "in"); return; }
+      log("RECIBIDO " + JSON.stringify(m), "in");
+      if (m.tipo === "MENSAJE") {
+        recordarConv(m.idConversacion);
+        if ($("conv").value !== m.idConversacion) {
+          $("conv").value = m.idConversacion;
+          log("Ahora respondes en " + m.idConversacion + " (la del último mensaje recibido)");
+        }
+        mandar({ tipo: "ENTREGADO", idMensaje: m.idMensaje });
+      }
+    };
+  };
+
+  $("desconectar").onclick = () => ws && ws.close();
+
+  $("cargar").onclick = async () => {
+    const url = "http://" + $("gateway").value + "/api/mensajeria/conversaciones/" + encodeURIComponent($("usuario").value.trim());
+    try {
+      const lista = await (await fetch(url)).json();
+      if (!Array.isArray(lista) || lista.length === 0) { log("No hay conversaciones para " + $("usuario").value); return; }
+      lista.forEach(c => log("Conversación " + c.idConversacion + "  tutor " + c.idTutor + "  profesor " + c.numEmpleado + "  alumno " + c.matricula + "  último: " + (c.ultimoMensaje || "-")));
+      $("conv").value = lista[0].idConversacion;
+    } catch (err) {
+      log("No pude leer " + url + " desde esta página (el gateway no permite CORS). Abre esa URL en otra pestaña, copia el idConversacion y pégalo aquí. También se llena solo cuando te llega un mensaje.");
+    }
+  };
+
+  $("enviar").onclick = () => {
+    const texto = $("texto").value.trim();
+    if (!$("conv").value) { log("Primero pon un idConversacion (usa 'Ver mis conversaciones')"); return; }
+    if (!texto) return;
+    recordarConv($("conv").value.trim());
+    mandar({ tipo: "ENVIAR", idConversacion: $("conv").value.trim(), contenido: texto, idTemporal: "web-" + (++contador) });
+    $("texto").value = "";
+  };
+  $("texto").addEventListener("keydown", e => { if (e.key === "Enter") $("enviar").click(); });
+
+  $("leido").onclick = () => {
+    if (!$("conv").value) { log("Primero pon un idConversacion"); return; }
+    mandar({ tipo: "LEIDO", idConversacion: $("conv").value.trim() });
+  };
+</script>
+</body>
+</html>
