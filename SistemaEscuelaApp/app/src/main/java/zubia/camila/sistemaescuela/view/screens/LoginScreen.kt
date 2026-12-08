@@ -17,19 +17,32 @@ import androidx.compose.ui.unit.dp
 import zubia.camila.sistemaescuela.view.components.LoginBox
 import zubia.camila.sistemaescuela.ui.theme.Typography
 
+data class LoginUiState(
+    val cargando: Boolean = false,
+    val error: String? = null
+)
+
 @Composable
-fun LoginScreen(innerPadding: PaddingValues, onNavigateToPrincipal: () -> Unit){
+fun LoginScreen(
+    innerPadding: PaddingValues,
+    uiState: LoginUiState,
+    onIniciarSesion: (idTutor: String) -> Unit
+) {
     Column(Modifier.fillMaxSize().padding(innerPadding).padding(15.dp)
         .background(MaterialTheme.colorScheme.background),
         verticalArrangement = Arrangement.Center) {
         Text("Bienvenido", style = Typography.headlineLarge)
         Spacer(Modifier.size(50.dp))
-        LoginBox(onNavigateToPrincipal)
+        LoginBox(
+            cargando = uiState.cargando,
+            error = uiState.error,
+            onIniciarSesion = onIniciarSesion
+        )
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 fun PreviewLogin(){
-    LoginScreen(PaddingValues(), {})
+    LoginScreen(PaddingValues(), LoginUiState(), {})
 }

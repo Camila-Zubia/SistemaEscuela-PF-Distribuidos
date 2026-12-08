@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import zubia.camila.sistemaescuela.view.screens.AvalesScreen
+import zubia.camila.sistemaescuela.view.screens.BuzonScreen
 import zubia.camila.sistemaescuela.view.screens.LoginScreen
 import zubia.camila.sistemaescuela.view.screens.MensajeriaScreen
 import zubia.camila.sistemaescuela.view.screens.MenuPrincipalScreen
@@ -28,11 +29,14 @@ fun MyApp(
     val menuState by viewModel.menuState.collectAsState()
     val avalesState by viewModel.avalesState.collectAsState()
     val mensajeriaState by viewModel.mensajeriaState.collectAsState()
+    val loginState by viewModel.loginState.collectAsState()
+    val buzonState by viewModel.buzonState.collectAsState()
 
-    val navigateToPrincipal = {
-        viewModel.iniciarSesion("T001")
-        navController.navigate(route = Principal) {
-            popUpTo(Login) { inclusive = true }
+    val iniciarSesion: (String) -> Unit = { id ->
+        viewModel.iniciarSesion(id) {
+            navController.navigate(route = Principal) {
+                popUpTo(Login) { inclusive = true }
+            }
         }
     }
 
@@ -44,7 +48,8 @@ fun MyApp(
         composable<Login> {
             LoginScreen(
                 innerPadding = PaddingValues(),
-                onNavigateToPrincipal = navigateToPrincipal
+                uiState = loginState,
+                onIniciarSesion = iniciarSesion
             )
         }
 
@@ -61,6 +66,16 @@ fun MyApp(
                 onIrMensajeria = {
                     viewModel.cargarConversaciones()
                     navController.navigate(route = Mensajeria)
+                },
+                onIrBuzon = {
+                    viewModel.cargarBuzon()
+                    navController.navigate(route = Buzon)
+                },
+                onCerrarSesion = {
+                    viewModel.cerrarSesion()
+                    navController.navigate(route = Login) {
+                        popUpTo(Principal) { inclusive = true }
+                    }
                 }
             )
         }
@@ -79,6 +94,20 @@ fun MyApp(
             )
         }
 
+        composable<Buzon> {
+            BuzonScreen(
+                innerPadding = PaddingValues(),
+                uiState = buzonState,
+                onVolver = {
+                    viewModel.cargarTotalNoLeidas()
+                    navController.popBackStack()
+                },
+                onRecargar = { viewModel.cargarBuzon() },
+                onCambiarSoloNoLeidas = { viewModel.cargarBuzon(it) },
+                onMarcarLeida = { viewModel.marcarAlertaLeida(it) }
+            )
+        }
+
         composable<Mensajeria> {
             MensajeriaScreen(
                 innerPadding = PaddingValues(),
@@ -89,9 +118,11 @@ fun MyApp(
                 onSeleccionarConversacion = { conv ->
                     viewModel.abrirConversacion(conv)
                 },
-                onEnviarMensaje = { req ->
-                    viewModel.enviarMensaje(req)
-                }
+                onNuevaConversacion = { numEmpleado, matricula, texto ->
+                    viewModel.nuevaConversacion(numEmpleado, matricula, texto)
+                },
+                onEnviarMensaje = { texto -> viewModel.enviarMensaje(texto) },
+                matriculaInicial = menuState.hijoSeleccionado?.matricula
             )
         }
     }

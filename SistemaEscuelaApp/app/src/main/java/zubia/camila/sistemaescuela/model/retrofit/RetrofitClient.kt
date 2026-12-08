@@ -21,9 +21,13 @@ object GatewayNetwork {
     // Celular físico en misma red -> "http://<IP_DE_TU_PC>:8080/api/"
     private const val BASE_URL = "http://10.0.2.2:8080/api/"
 
+    // El chat en vivo va directo a MensajeriaService (no pasa por el Gateway).
+    // Celular físico -> "ws://<IP_DE_TU_PC>:8085/ws/chat/"
+    const val WS_CHAT_URL = "ws://10.0.2.2:8085/ws/chat/"
+
     private val gson = Gson()
 
-    private val okHttpClient: OkHttpClient by lazy {
+    val okHttpClient: OkHttpClient by lazy {
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
         }

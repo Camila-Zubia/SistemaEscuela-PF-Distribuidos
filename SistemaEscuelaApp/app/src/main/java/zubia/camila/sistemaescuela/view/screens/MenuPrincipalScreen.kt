@@ -40,7 +40,8 @@ data class MenuPrincipalUiState(
     val hijos: List<HijoDTO> = emptyList(),
     val hijoSeleccionado: HijoDTO? = null,
     val errorApi: ErrorApiDTO? = null,
-    val errorRed: String? = null
+    val errorRed: String? = null,
+    val alertasNoLeidas: Int = 0
 )
 
 @Composable
@@ -50,7 +51,9 @@ fun MenuPrincipalScreen(
     onRecargarHijos: () -> Unit,
     onSeleccionarHijo: (HijoDTO) -> Unit,
     onIrAvales: (matriculaFiltro: String?) -> Unit,
-    onIrMensajeria: () -> Unit
+    onIrMensajeria: () -> Unit,
+    onIrBuzon: () -> Unit = {},
+    onCerrarSesion: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier
@@ -62,7 +65,16 @@ fun MenuPrincipalScreen(
     ) {
         item {
             Column {
-                Text("Panel del Tutor", style = Typography.headlineLarge)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Panel del Tutor", style = Typography.headlineLarge)
+                    TextButton(onClick = onCerrarSesion) {
+                        Text("Salir", color = MaterialTheme.colorScheme.primary)
+                    }
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Consulta a tus hijos, revisa avales y envía mensajes",
@@ -128,14 +140,14 @@ fun MenuPrincipalScreen(
                                             style = Typography.labelLarge,
                                             fontWeight = FontWeight.Bold,
                                             color = if (seleccionado) MaterialTheme.colorScheme.onPrimary
-                                            else MaterialTheme.colorScheme.onSecondary
+                                            else MaterialTheme.colorScheme.onBackground
                                         )
                                         Spacer(Modifier.height(2.dp))
                                         Text(
                                             text = "Matrícula: ${hijo.matricula}",
                                             style = Typography.bodySmall,
                                             color = if (seleccionado) MaterialTheme.colorScheme.onPrimary
-                                            else MaterialTheme.colorScheme.onSecondary
+                                            else MaterialTheme.colorScheme.onBackground
                                         )
                                         Spacer(Modifier.height(6.dp))
                                         TextButton(
@@ -153,6 +165,37 @@ fun MenuPrincipalScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // Buzón de alertas (NotificarService)
+        item {
+            TarjetaContenedora {
+                Column(Modifier.padding(20.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Buzón de alertas",
+                            style = Typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondary
+                        )
+                        EtiquetaEstado(texto = "${uiState.alertasNoLeidas} sin leer")
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Calificaciones bajas, tareas no entregadas y avales pendientes de tus hijos.",
+                        style = Typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondary
+                    )
+                }
+                HorizontalDivider(color = Botones.copy(alpha = 0.3f), thickness = 1.dp)
+                Box(Modifier.padding(20.dp)) {
+                    BotonPrincipal(texto = "Ver alertas", onClick = onIrBuzon)
                 }
             }
         }

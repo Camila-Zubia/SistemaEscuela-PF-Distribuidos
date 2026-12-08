@@ -1,8 +1,8 @@
 package zubia.camila.sistemaescuela.model
 
+// Mismo cuerpo que espera AvalService: { idEntrega, idTutor, aprobado }
 data class ResolverAvalRequestDTO(
-    val idSolicitud: String,
+    val idEntrega: String,
     val idTutor: String,
-    val aprobado: Boolean,
-    val comentario: String? = null
+    val aprobado: Boolean
 )

@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import zubia.camila.sistemaescuela.model.ConversacionDTO
-import zubia.camila.sistemaescuela.model.CrearConversacionRequestDTO
 import zubia.camila.sistemaescuela.model.ErrorApiDTO
 import zubia.camila.sistemaescuela.model.MensajeDTO
 import zubia.camila.sistemaescuela.view.components.EstadoCargando
@@ -45,7 +44,9 @@ data class MensajeriaUiState(
     val conversacionActiva: ConversacionDTO? = null,
     val mensajes: List<MensajeDTO> = emptyList(),
     val errorApi: ErrorApiDTO? = null,
-    val errorRed: String? = null
+    val errorRed: String? = null,
+    val chatConectado: Boolean = false,
+    val aviso: String? = null
 )
 
 @Composable
@@ -56,9 +57,12 @@ fun MensajeriaScreen(
     onVolver: () -> Unit,
     onRecargar: () -> Unit,
     onSeleccionarConversacion: (ConversacionDTO) -> Unit,
-    onEnviarMensaje: (CrearConversacionRequestDTO) -> Unit
+    onNuevaConversacion: (numEmpleado: String, matricula: String, texto: String) -> Unit,
+    onEnviarMensaje: (String) -> Unit,
+    matriculaInicial: String? = null
 ) {
-    var destinatario by remember { mutableStateOf("") }
+    var numEmpleado by remember { mutableStateOf("") }
+    var matricula by remember { mutableStateOf(matriculaInicial ?: "") }
     var textoMensaje by remember { mutableStateOf("") }
 
     Column(
@@ -79,6 +83,17 @@ fun MensajeriaScreen(
             }
         }
 
+        Text(
+            text = if (uiState.chatConectado) "● Chat en vivo conectado" else "○ Chat desconectado",
+            style = Typography.labelLarge,
+            color = if (uiState.chatConectado) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.error
+        )
+        uiState.aviso?.let { aviso ->
+            Spacer(Modifier.height(6.dp))
+            Text(text = aviso, style = Typography.bodyMedium, fontWeight = FontWeight.Bold)
+        }
+
         Spacer(Modifier.height(12.dp))
 
         // Caja para enviar nuevo mensaje / iniciar conversación
@@ -86,7 +101,7 @@ fun MensajeriaScreen(
             Column(Modifier.padding(16.dp)) {
                 Text(
                     text = uiState.conversacionActiva?.let {
-                        "Enviar en: ${it.titulo ?: it.idConversacion}"
+                        "Enviar en: ${it.titulo}"
                     } ?: "Nuevo mensaje",
                     style = Typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -96,9 +111,20 @@ fun MensajeriaScreen(
                 if (uiState.conversacionActiva == null) {
                     Spacer(Modifier.height(8.dp))
                     TextField(
-                        value = destinatario,
-                        onValueChange = { destinatario = it },
-                        placeholder = { Text("ID destinatario (ej. DOC01)") },
+                        value = numEmpleado,
+                        onValueChange = { numEmpleado = it },
+                        placeholder = { Text("No. de empleado del profesor (ej. EMP-10)") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp)),
+                        singleLine = true,
+                        colors = TextFieldDefaults.colors()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextField(
+                        value = matricula,
+                        onValueChange = { matricula = it },
+                        placeholder = { Text("Matrícula del alumno (ej. A001)") },
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp)),
@@ -123,16 +149,13 @@ fun MensajeriaScreen(
                 BotonPrincipal(
                     texto = if (uiState.enviando) "Enviando..." else "Enviar mensaje",
                     onClick = {
-                        val destinoFinal = uiState.conversacionActiva?.idConversacion
-                            ?: destinatario.trim()
-                        if (destinoFinal.isNotBlank() && textoMensaje.isNotBlank()) {
-                            onEnviarMensaje(
-                                CrearConversacionRequestDTO(
-                                    idRemitente = idUsuario,
-                                    idDestinatario = destinoFinal,
-                                    mensajeInicial = textoMensaje.trim()
-                                )
-                            )
+                        if (uiState.conversacionActiva != null) {
+                            if (textoMensaje.isNotBlank()) {
+                                onEnviarMensaje(textoMensaje.trim())
+                                textoMensaje = ""
+                            }
+                        } else if (numEmpleado.isNotBlank() && matricula.isNotBlank()) {
+                            onNuevaConversacion(numEmpleado.trim(), matricula.trim(), textoMensaje.trim())
                             textoMensaje = ""
                         }
                     }
@@ -176,7 +199,11 @@ fun MensajeriaScreen(
                         TarjetaContenedora {
                             Column(Modifier.padding(16.dp)) {
                                 Text(
-                                    text = msg.idRemitente ?: "Usuario",
+                                    text = when (msg.emisor) {
+                                        idUsuario -> "Tú" + (msg.estadoMensaje?.let { " · ${it.lowercase()}" } ?: "")
+                                        null -> "Usuario"
+                                        else -> msg.emisor
+                                    },
                                     style = Typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSecondary
@@ -207,7 +234,7 @@ fun MensajeriaScreen(
                         TarjetaContenedora(onClick = { onSeleccionarConversacion(conv) }) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(
-                                    text = conv.titulo ?: conv.idConversacion,
+                                    text = conv.titulo + if (conv.noLeidosTutor > 0) "  (${conv.noLeidosTutor} sin leer)" else "",
                                     style = Typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSecondary

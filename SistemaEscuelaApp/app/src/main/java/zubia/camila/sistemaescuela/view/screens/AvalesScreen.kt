@@ -60,8 +60,6 @@ fun AvalesScreen(
     onRecargar: () -> Unit,
     onResolverSolicitud: (ResolverAvalRequestDTO) -> Unit
 ) {
-    var comentario by remember { mutableStateOf("") }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -95,20 +93,6 @@ fun AvalesScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        Text("Comentario opcional para resolución", style = Typography.labelLarge)
-        Spacer(Modifier.height(6.dp))
-        TextField(
-            value = comentario,
-            onValueChange = { comentario = it },
-            placeholder = { Text("Motivo o nota de revisión") },
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp)),
-            singleLine = true,
-            colors = TextFieldDefaults.colors()
-        )
-
-        Spacer(Modifier.height(16.dp))
 
         when {
             uiState.cargando -> EstadoCargando()
@@ -137,9 +121,9 @@ fun AvalesScreen(
                 ) {
                     items(
                         items = uiState.solicitudes,
-                        key = { it.idSolicitud ?: it.idEntrega ?: it.hashCode().toString() }
+                        key = { it.idEntrega ?: it.hashCode().toString() }
                     ) { solicitud ->
-                        val idRef = solicitud.idSolicitud ?: solicitud.idEntrega ?: ""
+                        val idRef = solicitud.idEntrega ?: ""
                         TarjetaContenedora {
                             Column(Modifier.padding(20.dp)) {
                                 Row(
@@ -177,10 +161,9 @@ fun AvalesScreen(
                                     onClick = {
                                         onResolverSolicitud(
                                             ResolverAvalRequestDTO(
-                                                idSolicitud = idRef,
+                                                idEntrega = idRef,
                                                 idTutor = idTutor,
-                                                aprobado = true,
-                                                comentario = comentario.ifBlank { null }
+                                                aprobado = true
                                             )
                                         )
                                     },
@@ -198,10 +181,9 @@ fun AvalesScreen(
                                     onClick = {
                                         onResolverSolicitud(
                                             ResolverAvalRequestDTO(
-                                                idSolicitud = idRef,
+                                                idEntrega = idRef,
                                                 idTutor = idTutor,
-                                                aprobado = false,
-                                                comentario = comentario.ifBlank { null }
+                                                aprobado = false
                                             )
                                         )
                                     },

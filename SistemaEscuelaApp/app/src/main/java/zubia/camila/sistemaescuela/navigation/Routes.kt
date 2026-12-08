@@ -13,3 +13,6 @@ data class Avales(val matriculaFiltro: String? = null)
 
 @Serializable
 object Mensajeria
+
+@Serializable
+object Buzon
